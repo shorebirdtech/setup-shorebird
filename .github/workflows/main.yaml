@@ -75,6 +75,13 @@ jobs:
         with:
           cache: ${{ matrix.cache }}
           shorebird-version: ${{ env.PINNED_VERSION }}
+          # This CLI has no flutter precache; its own Flutter still goes on PATH.
+          flutter-version: latest
+      - name: 🚦 Assert Flutter Is on PATH Without Precache
+        shell: pwsh
+        run: |
+          flutter --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: 🚦 Assert Pinned Version
         # pwsh on every OS so Windows runs shorebird.bat, not the bash script.
         shell: pwsh
@@ -88,20 +95,18 @@ jobs:
             exit 1
           }
 
-  e2e-flutter-version:
-    name: e2e flutter-version (${{ matrix.os }}${{ !matrix.cache && ', no cache' || '' }})
+  e2e-flutter:
+    name: e2e flutter (${{ matrix.os }}${{ matrix.cache == false && ', no cache' || '' }}${{ matrix.flutter-version != 'latest' && format(', {0}', matrix.flutter-version) || '' }})
     strategy:
       fail-fast: false
       matrix:
         os: [macos-latest, ubuntu-latest, windows-latest]
         cache: [true, false]
+        # latest, and a version other than the CLI's own to cover version
+        # resolution and its cache key. Must be in `shorebird flutter versions list`.
+        flutter-version: [latest, 3.38.5]
 
     runs-on: ${{ matrix.os }}
-    env:
-      # A Flutter version Shorebird supports other than the CLI's own.
-      FLUTTER_VERSION: 3.38.5
-      # What flutter_release/3.38.5 in shorebirdtech/flutter points at.
-      FLUTTER_REVISION: fd66ad02c6481f4780e8d0984d4bdbe82485da1c
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -109,14 +114,40 @@ jobs:
       - uses: $/
         with:
           cache: ${{ matrix.cache }}
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-      - name: 🚦 Assert Flutter Precached
+          flutter-version: ${{ matrix.flutter-version }}
+      - name: 🚦 Assert Shorebird's Flutter Is on PATH
+        # pwsh on every OS so Windows runs flutter.bat, not the bash script.
         shell: pwsh
+        env:
+          FLUTTER_VERSION: ${{ matrix.flutter-version }}
+        run: |
+          $flutter = (Get-Command flutter).Source
+          Write-Output "flutter: $flutter"
+          if ($flutter -notlike "*shorebird*") {
+            Write-Output "❌ flutter on PATH is not Shorebird's."
+            exit 1
+          }
+          $version = flutter --version | Out-String
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Output $version
+          if ($env:FLUTTER_VERSION -ne "latest" -and $version -notlike "*Flutter $env:FLUTTER_VERSION *") {
+            Write-Output "❌ Expected Flutter $env:FLUTTER_VERSION."
+            exit 1
+          }
+          dart --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Output "✅ Shorebird's Flutter is on PATH!"
+      - name: 🚦 Assert Flutter Precached
+        if: ${{ matrix.flutter-version == '3.38.5' }}
+        shell: pwsh
+        env:
+          # What flutter_release/3.38.5 in shorebirdtech/flutter points at.
+          FLUTTER_REVISION: fd66ad02c6481f4780e8d0984d4bdbe82485da1c
         run: |
           $root = Split-Path (Split-Path (Get-Command shorebird).Source)
           $stamp = Join-Path $root "bin/cache/flutter/$env:FLUTTER_REVISION/.shorebird_precache"
           if (Test-Path $stamp) {
-            Write-Output "✅ Flutter $env:FLUTTER_VERSION is precached."
+            Write-Output "✅ Flutter 3.38.5 is precached."
           } else {
             Write-Output "❌ No precache stamp at $stamp."
             exit 1
