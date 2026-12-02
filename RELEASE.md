@@ -19,7 +19,7 @@ A change must not change behavior that existing `@v1` workflows rely on.
    git tag vX.Y.Z <main sha>
    git push origin refs/tags/vX.Y.Z
    ```
-1. Verify downstream against the new tag, before moving `v1`. shorebird-release and shorebird-patch use `shorebirdtech/setup-shorebird@v1` in their e2e jobs. In each, push a branch (in that repository, not a fork: e2e can't sign in from a fork) that changes `shorebirdtech/setup-shorebird@v1` to `shorebirdtech/setup-shorebird@vX.Y.Z` in `.github/workflows/main.yaml`, and only that line (shorebird-patch's workflow also uses `shorebirdtech/shorebird-release@v1`; leave it). Open a draft PR and confirm e2e passes. Then close the PR and delete the branch.
+1. Verify downstream against the new tag, before moving `v1`. shorebird-release and shorebird-patch pin setup-shorebird by commit in their e2e jobs (`shorebirdtech/setup-shorebird@<sha> # vA.B.C` in `.github/workflows/main.yaml`). In each, push a branch (in that repository, not a fork: e2e can't sign in from a fork) that changes only that line to the new tag's commit and `# vX.Y.Z` (`git rev-parse vX.Y.Z^{commit}`). Open a draft PR and confirm e2e passes. Then close the PR and delete the branch.
 
    If e2e fails, stop: don't move `v1`. Delete the tag (`git push origin --delete refs/tags/vX.Y.Z`), fix the problem on `main`, and release the fix as the next patch version.
 1. Publish the release from the tag:
@@ -31,14 +31,6 @@ A change must not change behavior that existing `@v1` workflows rely on.
    git fetch --tags --force
    git tag -f v1 vX.Y.Z
    git push -f origin refs/tags/v1
-   ```
-1. Confirm `v1` itself: re-run the latest `ci` run on `main` in shorebird-release and shorebird-patch and check it passes:
-   ```sh
-   for repo in shorebirdtech/shorebird-release shorebirdtech/shorebird-patch; do
-     id=$(gh run list -R "$repo" --workflow main.yaml --branch main --limit 1 --json databaseId -q '.[0].databaseId')
-     gh run rerun "$id" -R "$repo"
-     gh run watch "$id" -R "$repo" --exit-status
-   done
    ```
 
 ## A bad release
