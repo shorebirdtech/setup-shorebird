@@ -2,6 +2,8 @@
 
 Users reference this action as `@v1`, a tag we move to each new v1.x.y. Moving it ships the release to everyone, so push the exact version's tag first, verify it, publish its release, and move `v1` last.
 
+An org tag ruleset protects `v*` tags here and on shorebird-release and shorebird-patch: only repository or org admins can create, move or delete them, so an admin cuts each release.
+
 ## Maintenance
 
 This action is in maintenance mode. It's a thin wrapper around the [Shorebird CLI](https://github.com/shorebirdtech/shorebird), which any workflow can also run directly, so it gets no v2 and new inputs only where Shorebird's own CI needs one (such as `flutter-version`, for installing Shorebird's Flutter). It is kept working: CI stays green and [zizmor](https://github.com/zizmorcore/zizmor)-clean, real bugs get fixed, and fixes get released rather than left on `main`.
