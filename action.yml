@@ -79,11 +79,24 @@ runs:
 
     # actions/cache reports only exact hits, and a restore-keys match (an
     # older CLI release) must upgrade rather than reinstall over the cache.
-    - name: 🔎 Check Restored Cache
-      if: ${{ inputs.cache == 'true' }}
+    - name: 🔎 Check Restored Cache (MacOS / Linux)
+      if: ${{ inputs.cache == 'true' && runner.os != 'Windows' }}
       id: restored
       env:
-        INSTALL_PATH: ${{ steps.install-path.outputs.path || steps.install-path-windows.outputs.path }}
+        INSTALL_PATH: ${{ steps.install-path.outputs.path }}
+      run: |
+        if [ -f "$INSTALL_PATH/bin/shorebird" ]; then
+          echo "restored=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "restored=false" >> "$GITHUB_OUTPUT"
+        fi
+      shell: bash
+
+    - name: 🔎 Check Restored Cache (Windows)
+      if: ${{ inputs.cache == 'true' && runner.os == 'Windows' }}
+      id: restored-windows
+      env:
+        INSTALL_PATH: ${{ steps.install-path-windows.outputs.path }}
       run: |
         $restored = Test-Path (Join-Path $env:INSTALL_PATH "bin/shorebird")
         Write-Output "restored=$($restored.ToString().ToLower())" >> $env:GITHUB_OUTPUT
@@ -96,7 +109,7 @@ runs:
       shell: bash
 
     - name: 🐦 Install Shorebird (Windows)
-      if: ${{ steps.restored.outputs.restored != 'true' && inputs.shorebird-version == '' && runner.os == 'Windows' }}
+      if: ${{ steps.restored-windows.outputs.restored != 'true' && inputs.shorebird-version == '' && runner.os == 'Windows' }}
       run: |
         Set-ExecutionPolicy RemoteSigned -scope CurrentUser # Needed to execute remote scripts
         iwr -UseBasicParsing 'https://raw.githubusercontent.com/shorebirdtech/install/main/install.ps1'|iex
@@ -155,7 +168,7 @@ runs:
       shell: bash
 
     - name: 🍄 Ensure Shorebird is Up-to-Date (Windows)
-      if: ${{ steps.restored.outputs.restored == 'true' && inputs.shorebird-version == '' && runner.os == 'Windows' }}
+      if: ${{ steps.restored-windows.outputs.restored == 'true' && inputs.shorebird-version == '' && runner.os == 'Windows' }}
       run: shorebird upgrade
       shell: pwsh
 
