@@ -58,9 +58,9 @@ steps:
   - run: shorebird patch android --release-version latest --track stable
 ```
 
-`stable` reaches all users; `staging` lets you test a patch before you promote
-it. In CI, always pass `--track`: leaving it out publishes to `stable` for now,
-with a warning, and the CLI is moving to requiring it.
+`stable` is your production track; `staging` lets you test a patch before you promote
+it. In CI, pass `--track` for every new patch: leaving it out publishes to
+`stable` for now, with a warning, and the CLI is moving to requiring it.
 
 ### Caching
 
