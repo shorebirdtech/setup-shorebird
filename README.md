@@ -50,6 +50,18 @@ steps:
   - run: shorebird --version
 ```
 
+To publish a patch, name the track it goes to:
+
+```yaml
+steps:
+  - uses: shorebirdtech/setup-shorebird@v1
+  - run: shorebird patch android --release-version latest --track stable
+```
+
+`stable` is your production track; `staging` lets you test a patch before you promote
+it. In CI, pass `--track` for every new patch: leaving it out publishes to
+`stable` for now, with a warning, and the CLI is moving to requiring it.
+
 ### Caching
 
 With `cache: true`, the cache is keyed on the Flutter revision the build uses
